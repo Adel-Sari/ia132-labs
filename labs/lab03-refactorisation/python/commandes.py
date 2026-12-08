@@ -8,6 +8,21 @@ GRILLES_LIVRAISON = {"QC": (8, 15, 1.5), "ON": (10, 18, 1.75)}
 GRILLE_LIVRAISON_PAR_DEFAUT = (14, 25, 2.5)
 
 
+def calculer_sous_total(lignes):
+    """Calcule le sous-total des lignes d'une commande.
+
+    Args:
+        lignes: Lignes de commande contenant un prix et une quantité.
+
+    Returns:
+        Le montant total des lignes.
+    """
+    sous_total = 0
+    for ligne in lignes:
+        sous_total = sous_total + ligne["prix"] * ligne["qte"]
+    return sous_total
+
+
 def traiter(commandes, region, est_premium):
     """Calcule le total, les frais de livraison et la priorité des commandes.
 
@@ -29,9 +44,7 @@ def traiter(commandes, region, est_premium):
             print("poids invalide " + str(commande["id"]))
             continue
 
-        sous_total = 0
-        for ligne in commande["lignes"]:
-            sous_total = sous_total + ligne["prix"] * ligne["qte"]
+        sous_total = calculer_sous_total(commande["lignes"])
         leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
         if poids <= SEUIL_POIDS_LEGER_KG:
             frais = leger
