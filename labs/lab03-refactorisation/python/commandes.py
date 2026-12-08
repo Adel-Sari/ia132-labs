@@ -43,6 +43,24 @@ def calculer_frais_livraison(poids, region):
     return frais
 
 
+def determiner_priorite(sous_total):
+    """Détermine la priorité d'une commande selon son sous-total.
+
+    Args:
+        sous_total: Montant des lignes de la commande.
+
+    Returns:
+        Le niveau de priorité de la commande.
+    """
+    if sous_total > SEUIL_PRIORITE_HAUTE:
+        priorite = "haute"
+    elif sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
+        priorite = "normale"
+    else:
+        priorite = "basse"
+    return priorite
+
+
 def traiter(commandes, region, est_premium):
     """Calcule le total, les frais de livraison et la priorité des commandes.
 
@@ -71,12 +89,7 @@ def traiter(commandes, region, est_premium):
                 frais = 0
             else:
                 frais = frais / 2
-        if sous_total > SEUIL_PRIORITE_HAUTE:
-            priorite = "haute"
-        elif sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
-            priorite = "normale"
-        else:
-            priorite = "basse"
+        priorite = determiner_priorite(sous_total)
         resultats.append(
             {
                 "id": commande["id"],
