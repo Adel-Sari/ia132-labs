@@ -5,10 +5,53 @@ Tous les montants sont des entiers, en cents.
 """
 
 
+def _arrondir_moitie_haut(montant: int, numerateur: int, denominateur: int) -> int:
+    """Arrondit une fraction positive au cent le plus proche, moitié vers le haut."""
+    valeur_numerateur = montant * numerateur
+    return (2 * valeur_numerateur + denominateur) // (2 * denominateur)
+
+
 def calculer_facture(lignes: list[dict], code_promo: str | None = None) -> dict[str, int]:
     """Calcule une facture à partir de lignes {"produit", "prix", "quantite"}.
 
     Retourne {"sous_total", "rabais", "livraison", "tps", "tvq", "total"}, en cents.
     Les règles complètes sont dans SPEC.md.
     """
-    raise NotImplementedError
+    if not lignes:
+        raise ValueError("Facture vide")
+
+    sous_total = 0
+    for ligne in lignes:
+        prix = ligne["prix"]
+        quantite = ligne["quantite"]
+        if prix < 0:
+            raise ValueError("Le prix ne peut pas être négatif")
+        if quantite < 1:
+            raise ValueError("La quantité doit être au moins 1")
+        sous_total += prix * quantite
+
+    rabais = 0
+    if code_promo is not None:
+        code = code_promo.strip().upper()
+        if code == "BIENVENUE10":
+            rabais = _arrondir_moitie_haut(sous_total, 1, 10)
+        elif code == "ETE15":
+            if sous_total >= 10_000:
+                rabais = _arrondir_moitie_haut(sous_total, 3, 20)
+        else:
+            raise ValueError("Code promo inconnu")
+
+    livraison = 0 if sous_total - rabais >= 7_500 else 999
+    base_taxable = sous_total - rabais + livraison
+    tps = _arrondir_moitie_haut(base_taxable, 1, 20)
+    tvq = _arrondir_moitie_haut(base_taxable, 399, 4_000)
+    total = base_taxable + tps + tvq
+
+    return {
+        "sous_total": sous_total,
+        "rabais": rabais,
+        "livraison": livraison,
+        "tps": tps,
+        "tvq": tvq,
+        "total": total,
+    }

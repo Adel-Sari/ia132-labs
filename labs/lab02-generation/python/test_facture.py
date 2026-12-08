@@ -72,3 +72,38 @@ def test_code_promo_inconnu():
 def test_entrees_invalides(mauvaises_lignes):
     with pytest.raises(ValueError):
         calculer_facture(mauvaises_lignes)
+
+
+def test_ete15_exactement_au_seuil():
+    assert calculer_facture(lignes((10_000, 1)), "ETE15") == {
+        "sous_total": 10_000, "rabais": 1_500, "livraison": 0,
+        "tps": 425, "tvq": 848, "total": 9_773,
+    }
+
+
+def test_ete15_un_cent_sous_le_seuil():
+    assert calculer_facture(lignes((9_999, 1)), "ETE15") == {
+        "sous_total": 9_999, "rabais": 0, "livraison": 0,
+        "tps": 500, "tvq": 997, "total": 11_496,
+    }
+
+
+def test_livraison_gratuite_exactement_a_75_dollars():
+    assert calculer_facture(lignes((7_500, 1))) == {
+        "sous_total": 7_500, "rabais": 0, "livraison": 0,
+        "tps": 375, "tvq": 748, "total": 8_623,
+    }
+
+
+def test_livraison_payante_un_cent_sous_75_dollars():
+    assert calculer_facture(lignes((7_499, 1))) == {
+        "sous_total": 7_499, "rabais": 0, "livraison": 999,
+        "tps": 425, "tvq": 848, "total": 9_771,
+    }
+
+
+def test_rabais_bienvenue10_arrondit_une_demi_vers_le_haut():
+    assert calculer_facture(lignes((5, 1)), "BIENVENUE10") == {
+        "sous_total": 5, "rabais": 1, "livraison": 999,
+        "tps": 50, "tvq": 100, "total": 1_153,
+    }
