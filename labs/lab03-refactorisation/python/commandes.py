@@ -23,6 +23,26 @@ def calculer_sous_total(lignes):
     return sous_total
 
 
+def calculer_frais_livraison(poids, region):
+    """Calcule les frais de livraison selon le poids et la région.
+
+    Args:
+        poids: Poids de la commande en kilogrammes.
+        region: Région utilisée pour sélectionner la grille tarifaire.
+
+    Returns:
+        Les frais de livraison avant toute réduction premium.
+    """
+    leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
+    if poids <= SEUIL_POIDS_LEGER_KG:
+        frais = leger
+    elif poids <= SEUIL_POIDS_MOYEN_KG:
+        frais = moyen
+    else:
+        frais = moyen + (poids - SEUIL_POIDS_MOYEN_KG) * par_kg
+    return frais
+
+
 def traiter(commandes, region, est_premium):
     """Calcule le total, les frais de livraison et la priorité des commandes.
 
@@ -45,13 +65,7 @@ def traiter(commandes, region, est_premium):
             continue
 
         sous_total = calculer_sous_total(commande["lignes"])
-        leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
-        if poids <= SEUIL_POIDS_LEGER_KG:
-            frais = leger
-        elif poids <= SEUIL_POIDS_MOYEN_KG:
-            frais = moyen
-        else:
-            frais = moyen + (poids - SEUIL_POIDS_MOYEN_KG) * par_kg
+        frais = calculer_frais_livraison(poids, region)
         if est_premium:
             if sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
                 frais = 0
