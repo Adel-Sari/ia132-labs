@@ -1,14 +1,50 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Literal, TypedDict
+
+
+Nombre = int | float
+
+
+class LigneCommande(TypedDict):
+    prix: Nombre
+    qte: int
+
+
+class Commande(TypedDict):
+    id: str
+    statut: str
+    poids: Nombre
+    lignes: list[LigneCommande]
+
+
+class ResultatCommande(TypedDict):
+    id: str
+    total: Nombre
+    livraison: Nombre
+    priorite: Literal["haute", "normale", "basse"]
+
+
+@dataclass(frozen=True)
+class GrilleLivraison:
+    frais_leger: Nombre
+    frais_moyen: Nombre
+    tarif_par_kg: Nombre
+
+
 STATUT_ANNULEE = "annulee"
 SEUIL_POIDS_LEGER_KG = 2
 SEUIL_POIDS_MOYEN_KG = 10
 SEUIL_PREMIUM_SOUS_TOTAL = 100
 SEUIL_PRIORITE_HAUTE = 500
-# Région -> (frais léger, frais moyen, tarif par kg au-delà du seuil moyen)
-GRILLES_LIVRAISON = {"QC": (8, 15, 1.5), "ON": (10, 18, 1.75)}
-GRILLE_LIVRAISON_PAR_DEFAUT = (14, 25, 2.5)
+GRILLES_LIVRAISON: dict[str, GrilleLivraison] = {
+    "QC": GrilleLivraison(frais_leger=8, frais_moyen=15, tarif_par_kg=1.5),
+    "ON": GrilleLivraison(frais_leger=10, frais_moyen=18, tarif_par_kg=1.75),
+}
+GRILLE_LIVRAISON_PAR_DEFAUT = GrilleLivraison(frais_leger=14, frais_moyen=25, tarif_par_kg=2.5)
 
 
-def calculer_sous_total(lignes):
+def calculer_sous_total(lignes: Iterable[LigneCommande]) -> Nombre:
     """Calcule le sous-total des lignes d'une commande.
 
     Args:
@@ -23,7 +59,7 @@ def calculer_sous_total(lignes):
     return sous_total
 
 
-def calculer_frais_livraison(poids, region):
+def calculer_frais_livraison(poids: Nombre, region: str) -> Nombre:
     """Calcule les frais de livraison selon le poids et la région.
 
     Args:
@@ -33,17 +69,17 @@ def calculer_frais_livraison(poids, region):
     Returns:
         Les frais de livraison avant toute réduction premium.
     """
-    leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
+    grille = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
     if poids <= SEUIL_POIDS_LEGER_KG:
-        frais = leger
+        frais = grille.frais_leger
     elif poids <= SEUIL_POIDS_MOYEN_KG:
-        frais = moyen
+        frais = grille.frais_moyen
     else:
-        frais = moyen + (poids - SEUIL_POIDS_MOYEN_KG) * par_kg
+        frais = grille.frais_moyen + (poids - SEUIL_POIDS_MOYEN_KG) * grille.tarif_par_kg
     return frais
 
 
-def determiner_priorite(sous_total):
+def determiner_priorite(sous_total: Nombre) -> Literal["haute", "normale", "basse"]:
     """Détermine la priorité d'une commande selon son sous-total.
 
     Args:
@@ -61,7 +97,7 @@ def determiner_priorite(sous_total):
     return priorite
 
 
-def traiter(commandes, region, est_premium):
+def traiter(commandes: Iterable[Commande], region: str, est_premium: bool) -> list[ResultatCommande]:
     """Calcule le total, les frais de livraison et la priorité des commandes.
 
     Args:
