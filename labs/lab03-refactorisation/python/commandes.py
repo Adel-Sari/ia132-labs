@@ -21,38 +21,41 @@ def traiter(commandes, region, est_premium):
     """
     resultats = []
     for commande in commandes:
-        if commande["statut"] != STATUT_ANNULEE:
-            poids = commande["poids"]
-            if poids > 0:
-                sous_total = 0
-                for ligne in commande["lignes"]:
-                    sous_total = sous_total + ligne["prix"] * ligne["qte"]
-                leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
-                if poids <= SEUIL_POIDS_LEGER_KG:
-                    frais = leger
-                elif poids <= SEUIL_POIDS_MOYEN_KG:
-                    frais = moyen
-                else:
-                    frais = moyen + (poids - SEUIL_POIDS_MOYEN_KG) * par_kg
-                if est_premium:
-                    if sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
-                        frais = 0
-                    else:
-                        frais = frais / 2
-                if sous_total > SEUIL_PRIORITE_HAUTE:
-                    priorite = "haute"
-                elif sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
-                    priorite = "normale"
-                else:
-                    priorite = "basse"
-                resultats.append(
-                    {
-                        "id": commande["id"],
-                        "total": round(sous_total + frais, 2),
-                        "livraison": round(frais, 2),
-                        "priorite": priorite,
-                    }
-                )
+        if commande["statut"] == STATUT_ANNULEE:
+            continue
+
+        poids = commande["poids"]
+        if not poids > 0:
+            print("poids invalide " + str(commande["id"]))
+            continue
+
+        sous_total = 0
+        for ligne in commande["lignes"]:
+            sous_total = sous_total + ligne["prix"] * ligne["qte"]
+        leger, moyen, par_kg = GRILLES_LIVRAISON.get(region, GRILLE_LIVRAISON_PAR_DEFAUT)
+        if poids <= SEUIL_POIDS_LEGER_KG:
+            frais = leger
+        elif poids <= SEUIL_POIDS_MOYEN_KG:
+            frais = moyen
+        else:
+            frais = moyen + (poids - SEUIL_POIDS_MOYEN_KG) * par_kg
+        if est_premium:
+            if sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
+                frais = 0
             else:
-                print("poids invalide " + str(commande["id"]))
+                frais = frais / 2
+        if sous_total > SEUIL_PRIORITE_HAUTE:
+            priorite = "haute"
+        elif sous_total > SEUIL_PREMIUM_SOUS_TOTAL:
+            priorite = "normale"
+        else:
+            priorite = "basse"
+        resultats.append(
+            {
+                "id": commande["id"],
+                "total": round(sous_total + frais, 2),
+                "livraison": round(frais, 2),
+                "priorite": priorite,
+            }
+        )
     return resultats
