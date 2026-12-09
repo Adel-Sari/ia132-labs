@@ -47,5 +47,5 @@ def taux_occupation(reservations: list[Reservation], salle: str, heures_ouvertes
     heures = sum(duree_heures(r) for r in de_la_salle)
     capacite = heures_ouvertes * len(jours)
     if capacite == 0:
-        raise ValueError(f"Aucune période ouverte pour la salle {salle!r}")
+        return 0.0
     return round(heures / capacite, 2)
