@@ -5,6 +5,7 @@ Ce module est en production… et le support a ouvert 5 tickets (voir rapport-in
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
 
 @dataclass
@@ -31,7 +32,10 @@ def peut_reserver(existantes: list[Reservation], nouvelle: Reservation) -> bool:
 
 def cout(r: Reservation) -> float:
     """Coût de la réservation en dollars, arrondi au cent (la moitié vers le haut)."""
-    return round(r.tarif_horaire * duree_heures(r), 2)
+    tarif = Decimal(str(r.tarif_horaire))
+    duree = Decimal(str(duree_heures(r)))
+    montant = (tarif * duree).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return float(montant)
 
 
 def paginer(items: list, page: int, taille: int = 10) -> list:
