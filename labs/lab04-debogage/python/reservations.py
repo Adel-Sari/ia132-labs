@@ -18,7 +18,7 @@ class Reservation:
 
 def duree_heures(r: Reservation) -> float:
     """Durée de la réservation, en heures."""
-    return (r.fin - r.debut).seconds / 3600
+    return (r.fin - r.debut).total_seconds() / 3600
 
 
 def se_chevauchent(a: Reservation, b: Reservation) -> bool:
