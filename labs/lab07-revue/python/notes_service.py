@@ -4,9 +4,8 @@ Votre mission : la REVUE de cette PR, avec l'aide de l'IA (voir README).
 """
 
 import hashlib
+import os
 import sqlite3
-
-SECRET_KEY = "s3cr3t-prod-2026"
 
 SCHEMA = """
 create table if not exists users (id integer primary key, email text unique, password text);
@@ -18,6 +17,7 @@ class NotesService:
     def __init__(self, chemin_bd: str = ":memory:"):
         self.bd = sqlite3.connect(chemin_bd)
         self.bd.executescript(SCHEMA)
+        self.secret_key = os.environ["NOTES_SECRET"]
 
     def inscrire(self, email, mot_de_passe):
         h = hashlib.md5(mot_de_passe.encode()).hexdigest()
@@ -43,4 +43,4 @@ class NotesService:
         return row[0] if row else None
 
     def jeton(self, user_id):
-        return hashlib.sha256(f"{user_id}:{SECRET_KEY}".encode()).hexdigest()
+        return hashlib.sha256(f"{user_id}:{self.secret_key}".encode()).hexdigest()
