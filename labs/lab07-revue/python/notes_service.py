@@ -42,14 +42,18 @@ class NotesService:
 
     def inscrire(self, email, mot_de_passe):
         h = self._empreinte_mot_de_passe(mot_de_passe)
-        cur = self.bd.execute(f"insert into users (email, password) values ('{email}', '{h}')")
+        cur = self.bd.execute(
+            "insert into users (email, password) values (?, ?)",
+            (email, h),
+        )
         self.bd.commit()
         return cur.lastrowid
 
     def connecter(self, email, mot_de_passe):
         try:
             row = self.bd.execute(
-                f"select id, password from users where email = '{email}'"
+                "select id, password from users where email = ?",
+                (email,),
             ).fetchone()
         except Exception:
             return None
