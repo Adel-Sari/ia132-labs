@@ -4,6 +4,7 @@ Votre mission : la REVUE de cette PR, avec l'aide de l'IA (voir README).
 """
 
 import hashlib
+import hmac
 import os
 import sqlite3
 
@@ -19,19 +20,42 @@ class NotesService:
         self.bd.executescript(SCHEMA)
         self.secret_key = os.environ["NOTES_SECRET"]
 
+    def _empreinte_mot_de_passe(self, mot_de_passe: str) -> str:
+        sel = os.urandom(16)
+        empreinte = hashlib.pbkdf2_hmac("sha256", mot_de_passe.encode(), sel, 600_000)
+        return f"{sel.hex()}${empreinte.hex()}"
+
+    def _verifier_mot_de_passe(self, mot_de_passe: str, empreinte_stockee: str) -> bool:
+        try:
+            sel_hex, empreinte_hex = empreinte_stockee.split("$", 1)
+            sel = bytes.fromhex(sel_hex)
+        except (ValueError, TypeError):
+            return False
+
+        empreinte = hashlib.pbkdf2_hmac(
+            "sha256",
+            mot_de_passe.encode(),
+            sel,
+            600_000,
+        )
+        return hmac.compare_digest(empreinte.hex(), empreinte_hex)
+
     def inscrire(self, email, mot_de_passe):
-        h = hashlib.md5(mot_de_passe.encode()).hexdigest()
+        h = self._empreinte_mot_de_passe(mot_de_passe)
         cur = self.bd.execute(f"insert into users (email, password) values ('{email}', '{h}')")
         self.bd.commit()
         return cur.lastrowid
 
     def connecter(self, email, mot_de_passe):
-        h = hashlib.md5(mot_de_passe.encode()).hexdigest()
         try:
-            row = self.bd.execute(f"select id from users where email = '{email}' and password = '{h}'").fetchone()
+            row = self.bd.execute(
+                f"select id, password from users where email = '{email}'"
+            ).fetchone()
         except Exception:
             return None
-        return row[0] if row else None
+        if row and self._verifier_mot_de_passe(mot_de_passe, row[1]):
+            return row[0]
+        return None
 
     def ajouter_note(self, user_id, contenu):
         cur = self.bd.execute("insert into notes (owner, contenu) values (?, ?)", (user_id, contenu))
