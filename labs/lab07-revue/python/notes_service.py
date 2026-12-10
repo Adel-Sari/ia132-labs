@@ -50,13 +50,10 @@ class NotesService:
         return cur.lastrowid
 
     def connecter(self, email, mot_de_passe):
-        try:
-            row = self.bd.execute(
-                "select id, password from users where email = ?",
-                (email,),
-            ).fetchone()
-        except Exception:
-            return None
+        row = self.bd.execute(
+            "select id, password from users where email = ?",
+            (email,),
+        ).fetchone()
         if row and self._verifier_mot_de_passe(mot_de_passe, row[1]):
             return row[0]
         return None
