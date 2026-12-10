@@ -2,7 +2,11 @@
 
 ## [Non publié]
 
+### Ajouté
+
+- README du module Python présentant son but, son installation, un exemple et ses limites connues.
+- Documentation HTML générée pour le module `geo.py`.
+
 ### Modifié
 
-- Documentation du module géographique `geo.py`, de la classe `Point` et des quatre fonctions publiques.
-- README du lab 06 détaillant le but du module, l'installation, un exemple exécutable et les limites connues.
+- Documentation de `geo.py` : docstrings ajoutées au module, à la classe `Point` et aux quatre fonctions publiques, avec des exemples doctest.
