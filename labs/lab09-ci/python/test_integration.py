@@ -31,7 +31,12 @@ def serveur():
 
 def requete(base, methode, chemin, corps=None):
     """Retourne (statut, en-têtes, corps JSON ou None) sans lever d'exception sur 4xx."""
-    donnees = json.dumps(corps).encode() if corps is not None else None
+    if isinstance(corps, bytes):
+        donnees = corps
+    elif corps is not None:
+        donnees = json.dumps(corps).encode()
+    else:
+        donnees = None
     req = urllib.request.Request(base + chemin, data=donnees, method=methode, headers={"Content-Type": "application/json"})
     try:
         with ouvrir(req, timeout=5) as r:
@@ -89,10 +94,9 @@ def test_url_trop_longue_renvoie_400(serveur):
 
 
 def test_json_invalide_renvoie_400(serveur):
-    req = urllib.request.Request(serveur + "/liens", data=b"{pas du json", method="POST")
-    with pytest.raises(urllib.error.HTTPError) as exc:
-        ouvrir(req, timeout=5)
-    assert exc.value.code == 400
+    statut, _, corps = requete(serveur, "POST", "/liens", b"{pas du json")
+    assert statut == 400
+    assert corps == {"erreur": "JSON invalide"}
 
 
 @pytest.mark.parametrize("chemin", ["/l/inconnu", "/stats/inconnu"])
@@ -112,3 +116,16 @@ def test_200_creations_concurrentes_donnent_200_codes_uniques(serveur):
     with ThreadPoolExecutor(max_workers=20) as pool:
         codes = list(pool.map(lambda _: creer(serveur), range(200)))
     assert len(set(codes)) == 200
+
+
+def test_200_visites_concurrentes_sont_toutes_comptabilisees(serveur):
+    from concurrent.futures import ThreadPoolExecutor
+
+    code = creer(serveur)
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        reponses = list(pool.map(lambda _: requete(serveur, "GET", f"/l/{code}"), range(200)))
+    assert all(statut == 302 for statut, _, _ in reponses)
+
+    statut, _, corps = requete(serveur, "GET", f"/stats/{code}")
+    assert statut == 200
+    assert corps == {"code": code, "url": URL, "clics": 200}
