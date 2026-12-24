@@ -1,0 +1,3 @@
+# Notes · Lab 10
+
+L’IA a été utile pour structurer les questions d’architecture par impact, comparer un monolithe modulaire face aux microservices, rédiger l’ADR-001 et découper le backlog en respectant la vélocité de 20 points par sprint ; je l’ai corrigée en imposant la vérification systématique des vulnérabilités réelles avec `pip-audit` et `npm audit` plutôt que de faire confiance à des numéros de CVE générés de mémoire.
